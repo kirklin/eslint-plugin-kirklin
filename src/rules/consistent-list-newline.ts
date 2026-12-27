@@ -37,7 +37,7 @@ export default createEslintRule<Options, MessageIds>({
   meta: {
     type: "layout",
     docs: {
-      description: "Having line breaks styles to object, array and named imports",
+      description: "Enforce consistent line breaks inside braces and parentheses",
     },
     fixable: "whitespace",
     schema: [{
@@ -95,7 +95,7 @@ export default createEslintRule<Options, MessageIds>({
         return;
       }
       const currentContent = context.sourceCode.text.slice(current.range[0], current.range[1]);
-      return currentContent.match(/(?:,|;)$/) ? undefined : ",";
+      return /(?:,|;)$/.test(currentContent) ? undefined : ",";
     }
 
     function hasComments(current: TSESTree.Node): boolean {
