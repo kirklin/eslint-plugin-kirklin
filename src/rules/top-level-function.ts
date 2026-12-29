@@ -57,6 +57,10 @@ export default createEslintRule<Options, MessageIds>({
         }
 
         const fnExpression = declaration.init;
+        // A named expression has its own binding, which the body may reference.
+        if (fnExpression.type === "FunctionExpression" && fnExpression.id) {
+          return;
+        }
         const body = declaration.init.body;
         const id = declaration.id;
 
@@ -68,11 +72,26 @@ export default createEslintRule<Options, MessageIds>({
           },
           messageId: "topLevelFunctionDeclaration",
           fix(fixer) {
-            const code = context.sourceCode.text;
+            const { sourceCode } = context;
+            const code = sourceCode.text;
             const textName = code.slice(id.range[0], id.range[1]);
-            const textArgs = fnExpression.params.length
-              ? code.slice(fnExpression.params[0].range[0], fnExpression.params[fnExpression.params.length - 1].range[1])
-              : "";
+            const firstParam = fnExpression.params[0];
+            const open = firstParam
+              ? sourceCode.getTokenBefore(firstParam)
+              : sourceCode.getFirstToken(fnExpression, token =>
+                  token.value === "(" && token.range[0] >= (fnExpression.typeParameters?.range[1] ?? 0));
+
+            let textArgs: string;
+            if (open?.value === "(") {
+              const close = sourceCode.getTokenAfter(fnExpression.params.at(-1) ?? open, token => token.value === ")");
+              if (!close) {
+                return null;
+              }
+              textArgs = code.slice(open.range[1], close.range[0]);
+            } else {
+              // An arrow with a single parameter can omit parentheses.
+              textArgs = sourceCode.getText(firstParam);
+            }
             const textBody = body.type === "BlockStatement"
               ? code.slice(body.range[0], body.range[1])
               : `{\n  return ${code.slice(body.range[0], body.range[1])}\n}`;
@@ -83,8 +102,9 @@ export default createEslintRule<Options, MessageIds>({
               ? code.slice(fnExpression.returnType.range[0], fnExpression.returnType.range[1])
               : "";
             const textAsync = fnExpression.async ? "async " : "";
+            const star = fnExpression.generator ? "*" : "";
 
-            const final = `${textAsync}function ${textName} ${textGeneric}(${textArgs})${textTypeReturn} ${textBody}`;
+            const final = `${textAsync}function${star} ${textName} ${textGeneric}(${textArgs})${textTypeReturn} ${textBody}`;
             // console.log({
             //   input: code.slice(node.range[0], node.range[1]),
             //   output: final,
