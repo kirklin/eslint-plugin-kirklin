@@ -107,6 +107,11 @@ export default createEslintRule<Options, MessageIds>({
             return;
           }
 
+          // Joining the lines would lose the comment
+          if (mode === "single" && context.sourceCode.commentsExistBetween(tokenBefore, token)) {
+            return;
+          }
+
           if (mode !== currentMode) {
             context.report({
               messageId: mode === "single" ? "shouldNotWrap" : "shouldWrap",

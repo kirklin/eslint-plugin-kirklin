@@ -49,6 +49,9 @@ const valids: ValidTestCase[] = [
       .split('')
       .map(Number)
   `,
+  // the comment would be lost, or comment out what follows
+  "foo().bar() // comment\n.baz()",
+  "foo().bar() /* comment */\n.baz()",
 ];
 
 // Check snapshot for fixed code

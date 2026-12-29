@@ -227,6 +227,10 @@ const valids: ValidTestCase[] = [
       parser: jsoncParser,
     },
   },
+  // the comment would comment out what follows
+  "foo(a // comment\n, b)",
+  "const a = [1, 2 // comment\n, 3]",
+  "const a = [1, 2 // comment\n,\n]",
 ];
 
 // Check snapshot for fixed code
@@ -673,6 +677,11 @@ const invalid: InvalidTestCase[] = [
       a
       ){}"
     `),
+  },
+  // the comment would comment out the semicolon
+  {
+    code: "export { foo,\nbar } // comment\n;",
+    output: "export { foo,bar } // comment\n;",
   },
 ];
 

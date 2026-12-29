@@ -28,10 +28,6 @@ export type Options = [{
   TSTypeParameterInstantiation?: boolean;
 }];
 
-function isCommaToken(token: TSESTree.Token): boolean {
-  return token.type === "Punctuator" && token.value === ",";
-}
-
 export default createEslintRule<Options, MessageIds>({
   name: RULE_NAME,
   meta: {
@@ -114,6 +110,10 @@ export default createEslintRule<Options, MessageIds>({
       });
     }
 
+    function hasCommentsBetween(start: number, end: number): boolean {
+      return context.sourceCode.getAllComments().some(comment => comment.range[0] >= start && comment.range[1] <= end);
+    }
+
     function check(
       node: TSESTree.Node,
       children: (TSESTree.Node | null)[],
@@ -174,11 +174,11 @@ export default createEslintRule<Options, MessageIds>({
           });
         } else if (mode === "inline" && currentStart !== lastLine) {
           const lastItem = items[idx - 1];
-          if (context.sourceCode.getCommentsBefore(item).length > 0) {
-            return;
-          }
           const content = context.sourceCode.text.slice(lastItem!.range[1], item.range[0]);
           if (content.includes("\n")) {
+            if (hasCommentsBetween(lastItem!.range[1], item.range[0])) {
+              return;
+            }
             context.report({
               node: item,
               messageId: "shouldNotWrap",
@@ -225,13 +225,8 @@ export default createEslintRule<Options, MessageIds>({
             return;
           }
         }
-        const nextToken = context.sourceCode.getTokenAfter(lastItem);
-        if (context.sourceCode.getCommentsAfter(nextToken && isCommaToken(nextToken) ? nextToken : lastItem).length > 0) {
-          return;
-        }
-
         const content = context.sourceCode.text.slice(lastItem.range[1], endRange);
-        if (content.includes("\n")) {
+        if (content.includes("\n") && !hasCommentsBetween(lastItem.range[1], endRange)) {
           context.report({
             node: lastItem,
             messageId: "shouldNotWrap",
