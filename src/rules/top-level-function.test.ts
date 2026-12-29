@@ -3,6 +3,8 @@ import rule, { RULE_NAME } from "./top-level-function";
 
 const valids = [
   "function foo() {}",
+  // The function's own name can be used for recursion.
+  "const named = function inner(n) { return n ? inner(n - 1) : 0 }",
   // allow arrow function inside function
   "function foo() { const bar = () => {} }",
   // allow arrow function when type is specified
@@ -24,6 +26,34 @@ const valids = [
 ];
 
 const invalids = [
+  [
+    "const gen = function* () { yield 1 }",
+    "function* gen () { yield 1 }",
+  ],
+  [
+    "export const gen = async function* (x) { yield x }",
+    "export async function* gen (x) { yield x }",
+  ],
+  [
+    "const foo = (/** @type {string} */ name /* last */) => { return name }",
+    "function foo (/** @type {string} */ name /* last */) { return name }",
+  ],
+  [
+    "const foo = function (/* empty */) {}",
+    "function foo (/* empty */) {}",
+  ],
+  [
+    "const foo = (x = bar(), /* tail */) => {}",
+    "function foo (x = bar(), /* tail */) {}",
+  ],
+  [
+    "const foo = <T extends () => void>(/* empty */): void => {}",
+    "function foo <T extends () => void>(/* empty */): void {}",
+  ],
+  [
+    "const foo = async x => { return x }",
+    "async function foo (x) { return x }",
+  ],
   [
     "const foo = (x, y) => \nx + y",
     "function foo (x, y) {\n  return x + y\n}",

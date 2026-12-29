@@ -36,7 +36,7 @@ export function square(a: number, b: number): number {
 
 ### Exceptions
 
-When the variable is assigned with types, it rule will ignore it.
+The rule ignores variables with a type annotation and named function expressions. Converting a named expression to a declaration can remove a name used for recursion.
 
 <!-- eslint-skip -->
 ```ts
