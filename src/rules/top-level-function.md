@@ -36,7 +36,7 @@ export function square(a: number, b: number): number {
 
 ### Exceptions
 
-When the variable is assigned with types, it rule will ignore it.
+The rule ignores a variable with a type annotation.
 
 <!-- eslint-skip -->
 ```ts
@@ -47,3 +47,21 @@ export const square: MyFunction = (a: number, b: number): number => {
   return a2 + b2 + 2 * a * b
 }
 ```
+
+It also ignores functions that would behave differently as a declaration: a function expression with a name other than the variable's, and an arrow function using the `this` or `arguments` around it.
+
+<!-- eslint-skip -->
+```js
+// 👍 ok
+export const factorial = function inner(n) {
+  return n ? n * inner(n - 1) : 1
+}
+
+export const getContext = () => {
+  return this
+}
+```
+
+### Comments
+
+Comments in the parameters, the return type and the body are kept. When there is a comment anywhere else, such as before the `=>`, the function is reported without a fix.
