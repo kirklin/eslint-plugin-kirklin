@@ -1,3 +1,4 @@
+import type { TSESTree } from "@typescript-eslint/utils";
 import { createEslintRule } from "../utils";
 
 export const RULE_NAME = "import-dedupe";
@@ -25,10 +26,12 @@ export default createEslintRule<Options, MessageIds>({
           return;
         }
 
-        const names = new Set<string>();
+        const { sourceCode } = context;
+        const seen = new Map<string, TSESTree.ImportClause>();
         node.specifiers.forEach((n) => {
           const id = n.local.name;
-          if (names.has(id)) {
+          const first = seen.get(id);
+          if (first) {
             context.report({
               node,
               loc: {
@@ -37,19 +40,24 @@ export default createEslintRule<Options, MessageIds>({
               },
               messageId: "importDedupe",
               fix(fixer) {
-                const s = n.range[0];
-                let e = n.range[1];
-                if (context.sourceCode.text[e] === ",") {
-                  e += 1;
+                // Different imports under one name, only the user knows which one to keep
+                if (first.type !== n.type || sourceCode.getText(first) !== sourceCode.getText(n)) {
+                  return null;
                 }
-                return fixer.removeRange([s, e]);
+                const next = sourceCode.getTokenAfter(n)!;
+                if (next.value !== ",") {
+                  return fixer.remove(n);
+                }
+                if (sourceCode.commentsExistBetween(n, next)) {
+                  return null;
+                }
+                return fixer.removeRange([n.range[0], next.range[1]]);
               },
             });
+          } else {
+            seen.set(id, n);
           }
-          names.add(id);
         });
-
-        // console.log(node)
       },
     };
   },

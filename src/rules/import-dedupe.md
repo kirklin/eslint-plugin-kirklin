@@ -17,3 +17,5 @@ Will be fixed to:
 // 👍 good
 import { Foo, Bar } from 'foo'
 ```
+
+Only exact duplicates are removed. Different imports under the same name, such as `Foo` and `type Foo`, are reported without a fix.
